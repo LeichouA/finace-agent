@@ -1,0 +1,164 @@
+server:
+  port: 7896
+
+spring:
+  application:
+    name: finance-agent
+
+  # 邮件配置
+  mail:
+    host: ${MAIL_HOST:smtp.qq.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+    default-encoding: UTF-8
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/finance_agent?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      database: 0
+      password: ${REDIS_PASSWORD:}
+      timeout: 10000
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+
+  # ==================== Spring AI 配置 ====================
+  ai:
+    # 模型提供商选择: deepseek | openai(兼容方舟/通义)
+    provider: ${AI_PROVIDER:deepseek}
+
+    # DeepSeek 配置
+    deepseek:
+      api-key: ${DEEPSEEK_API_KEY:}
+      base-url: https://api.deepseek.com
+      timeout-seconds: ${AI_TIMEOUT_SECONDS:300}
+      chat:
+        options:
+          model: deepseek-reasoner
+          temperature: 0.7
+          max-tokens: 4096
+
+    # OpenAI 兼容配置（火山方舟 / 通义千问等 OpenAI 协议兼容）
+    openai:
+      api-key: ${OPENAI_API_KEY:${ARK_API_KEY:}}
+      base-url: ${OPENAI_BASE_URL:https://ark.cn-beijing.volces.com/api/v3}
+      timeout-seconds: ${AI_TIMEOUT_SECONDS:300}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:doubao-seed-1-8-251228}
+          temperature: 0.7
+          max-tokens: 4096
+
+    # Milvus 向量数据库配置
+    vectorstore:
+      milvus:
+        client:
+          host: localhost
+          port: 19530
+          database-name: default
+        collection-name: finance_knowledge_base
+        embedding-dimension: 1536
+
+    # Chat Memory JDBC 配置 (Spring AI 内建)
+    chat:
+      memory:
+        repository:
+          jdbc:
+            initialized-schema: always
+
+# 邮件默认收件人
+mail:
+  default-recipient: ${MAIL_DEFAULT_RECIPIENT:}
+
+# MyBatis Plus配置
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# Knife4j API文档配置
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: 'default'
+      paths-to-match: '/**'
+      packages-to-scan: com.finance.agent.web.controller
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+# Agent 配置
+agent:
+  # 执行配置
+  execution:
+    timeout: 180      # Agent执行超时时间（秒）
+    retry: 2          # 失败重试次数
+
+  # 意图识别配置
+  intent:
+    llm-enabled: true
+    confidence-threshold: 0.7
+
+  # 会话配置
+  session:
+    max-sessions: 10000
+    expire-minutes: 60
+    max-task-history: 50
+    local-cache-ttl: 30
+
+  # 会话记忆配置
+  memory:
+    max-messages: 20
+    expire-hours: 24
+    cache-expire-minutes: 60
+
+  # Agent 依赖配置
+  dependency:
+    dependencies:
+      audit: voucher
+      tax: report
+    execution-order:
+      voucher: 10
+      report: 20
+      tax: 30
+      query: 15
+      audit: 40
+      vendor: 25
+      router: 100
+
+# 日志配置
+logging:
+  level:
+    com.finance.agent: debug
+    org.springframework.ai: debug
+    org.springframework.web.servlet.resource: WARN

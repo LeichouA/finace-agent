@@ -1,0 +1,30 @@
+# Gradle
+.gradle/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Java / Kotlin
+*.class
+out/
+
+# Logs and temp files
+*.log
+tmp/
+temp/
+
+# Local configuration and secrets
+.env
+.env.*
+application-local.*
+
+# Windows oddities
+Thumbs.db
+Desktop.ini
+/nul
