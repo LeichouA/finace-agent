@@ -1,6 +1,8 @@
 package com.finance.agent.service.agent.tools;
 
 import com.finance.agent.service.email.EmailService;
+import com.finance.agent.service.agent.governance.ToolGovernanceService;
+import com.finance.agent.service.agent.governance.ToolRiskLevel;
 import org.springframework.ai.tool.annotation.Tool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +27,7 @@ public class VendorEmailTools {
 
     private final EmailService emailService;
     private final VendorAnalysisTools vendorAnalysisTools;
+    private final ToolGovernanceService toolGovernanceService;
 
     @Value("${mail.default-recipient:}")
     private String defaultRecipient;
@@ -42,6 +45,10 @@ public class VendorEmailTools {
         long startTime = System.currentTimeMillis();
 
         Map<String, Object> result = new LinkedHashMap<>();
+        var blocked = toolGovernanceService.blockedResult("sendHalfMonthGrossProfitReport", ToolRiskLevel.EXTERNAL_SEND);
+        if (blocked.isPresent()) {
+            return blocked.get();
+        }
         result.put("success", false);
         result.put("costPeriod", costPeriod);
 
@@ -104,6 +111,10 @@ public class VendorEmailTools {
         long startTime = System.currentTimeMillis();
 
         Map<String, Object> result = new LinkedHashMap<>();
+        var blocked = toolGovernanceService.blockedResult("sendGrossProfitAnalysisReport", ToolRiskLevel.EXTERNAL_SEND);
+        if (blocked.isPresent()) {
+            return blocked.get();
+        }
         result.put("success", false);
         result.put("costPeriod", costPeriod);
 
@@ -165,6 +176,10 @@ public class VendorEmailTools {
         long startTime = System.currentTimeMillis();
 
         Map<String, Object> result = new LinkedHashMap<>();
+        var blocked = toolGovernanceService.blockedResult("sendGrossProfitAnomalyReport", ToolRiskLevel.EXTERNAL_SEND);
+        if (blocked.isPresent()) {
+            return blocked.get();
+        }
         result.put("success", false);
         result.put("costPeriod", costPeriod);
 

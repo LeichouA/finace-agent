@@ -336,6 +336,11 @@
             color: #667eea;
             background: #f8fafc;
         }
+
+        .quick-actions button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
         
         .quick-actions button i {
             font-size: 16px;
@@ -380,11 +385,26 @@
             transform: scale(1.05);
             box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
         }
+
+        .input-container button.stop-mode {
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+        }
+
+        .input-container button.stop-mode:hover {
+            box-shadow: 0 8px 25px rgba(239, 68, 68, 0.35);
+        }
         
         .input-container button:disabled {
             opacity: 0.6;
             cursor: not-allowed;
             transform: none;
+        }
+
+        .stopped-note {
+            margin-top: 12px;
+            color: #b91c1c;
+            font-size: 13px;
+            font-weight: 600;
         }
         
         .typing-indicator {
@@ -669,6 +689,75 @@
             margin-top: 4px;
         }
 
+        .runtime-panel {
+            margin-top: 16px;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            background: #eff6ff;
+            overflow: hidden;
+        }
+
+        .runtime-panel .runtime-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            background: #dbeafe;
+            color: #1e3a8a;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .runtime-panel .runtime-body {
+            padding: 12px 14px;
+        }
+
+        .runtime-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .runtime-metric {
+            min-width: 0;
+        }
+
+        .runtime-metric label {
+            display: block;
+            font-size: 11px;
+            color: #64748b;
+            margin-bottom: 2px;
+        }
+
+        .runtime-metric span {
+            display: block;
+            font-size: 12px;
+            color: #0f172a;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .runtime-section {
+            margin-top: 10px;
+        }
+
+        .runtime-section-title {
+            font-size: 12px;
+            color: #334155;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .runtime-list {
+            margin: 0;
+            padding-left: 18px;
+            font-size: 12px;
+            color: #475569;
+            line-height: 1.6;
+        }
+
         /* 步骤类型颜色 */
         .step-type-intent_analysis .step-number { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
         .step-type-agent_selection .step-number { background: linear-gradient(135deg, #60a5fa, #3b82f6); }
@@ -677,6 +766,7 @@
         .step-type-error_handling .step-number { background: linear-gradient(135deg, #f87171, #ef4444); }
         .step-type-context_building .step-number { background: linear-gradient(135deg, #f472b6, #ec4899); }
         .step-type-slot_filling .step-number { background: linear-gradient(135deg, #38bdf8, #0ea5e9); }
+        .step-type-anomaly_detection .step-number { background: linear-gradient(135deg, #fb7185, #e11d48); }
     </style>
 </head>
 <body>
@@ -711,7 +801,6 @@
                 </div>
                 <div class="right">
                     <button onclick="clearChat()"><i class="ri-delete-bin-line"></i> 清空对话</button>
-                    <button onclick="showStats()"><i class="ri-bar-chart-line"></i> 统计</button>
                 </div>
             </div>
             
@@ -756,7 +845,7 @@
                         rows="1"
                         onkeydown="handleKeyDown(event)"
                     ></textarea>
-                    <button id="sendBtn" onclick="sendMessage()"><i class="ri-send-plane-fill"></i></button>
+                    <button id="sendBtn" onclick="handleSendButtonClick()" title="发送"><i class="ri-send-plane-fill"></i></button>
                 </div>
             </div>
         </div>
@@ -771,6 +860,9 @@
         let currentElapsedMs = 0;
         let elapsedTimerId = null;
         let currentWaitingStatus = 'connecting';
+        let isRequestActive = false;
+        let activeAbortController = null;
+        let activeStreamState = null;
         
         // Agent 信息映射
         const agentInfo = {
@@ -833,26 +925,112 @@
         function handleKeyDown(event) {
             if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
-                sendMessage();
+                if (!isRequestActive) {
+                    sendMessage();
+                }
             }
+        }
+
+        function handleSendButtonClick() {
+            if (isRequestActive) {
+                stopCurrentResponse();
+                return;
+            }
+            sendMessage();
         }
         
         // 快捷消息
         function sendQuickMessage(message) {
+            if (isRequestActive) {
+                return;
+            }
             document.getElementById('messageInput').value = message;
             sendMessage();
+        }
+
+        function createConversationId() {
+            if (window.crypto && window.crypto.randomUUID) {
+                return window.crypto.randomUUID();
+            }
+            return 'conv-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+        }
+
+        function setRequestActive(active) {
+            isRequestActive = active;
+            const sendBtn = document.getElementById('sendBtn');
+            if (sendBtn) {
+                sendBtn.classList.toggle('stop-mode', active);
+                sendBtn.title = active ? '停止生成' : '发送';
+                sendBtn.innerHTML = active
+                    ? '<i class="ri-stop-circle-fill"></i>'
+                    : '<i class="ri-send-plane-fill"></i>';
+            }
+            document.querySelectorAll('.quick-actions button').forEach(button => {
+                button.disabled = active;
+            });
+        }
+
+        function stopCurrentResponse() {
+            const state = activeStreamState;
+            if (state) {
+                state.stopped = true;
+            }
+
+            const stopConversationId = conversationId;
+            if (stopConversationId) {
+                fetch(`${API_BASE}/stop`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ conversationId: stopConversationId }),
+                    keepalive: true
+                }).catch(error => console.warn('Stop stream failed:', error));
+            }
+
+            if (activeAbortController) {
+                activeAbortController.abort();
+            }
+            markResponseStopped(state);
+            activeAbortController = null;
+            activeStreamState = null;
+            setRequestActive(false);
+        }
+
+        function markResponseStopped(streamState) {
+            if (!streamState || streamState.stopRendered) {
+                return;
+            }
+            streamState.stopRendered = true;
+            removeWaitingStatus(streamState.messageId);
+            currentElapsedMs = Date.now() - currentRequestStartTime;
+            document.getElementById('lastResponseTime').textContent = `${currentElapsedMs}ms`;
+
+            const finalContentDiv = document.getElementById(streamState.messageId + '-finalContent');
+            if (finalContentDiv) {
+                const stoppedHtml = '<p class="stopped-note"><i class="ri-stop-circle-line"></i> 已停止生成。</p>';
+                if (streamState.finalContent) {
+                    finalContentDiv.innerHTML = formatContent(streamState.finalContent) + stoppedHtml;
+                } else {
+                    finalContentDiv.innerHTML = stoppedHtml;
+                }
+            }
         }
         
         // 发送消息
         async function sendMessage() {
+            if (isRequestActive) {
+                return;
+            }
             const input = document.getElementById('messageInput');
             const message = input.value.trim();
             if (!message) return;
 
             addMessage('user', message);
             input.value = '';
+            conversationId = conversationId || createConversationId();
+            setRequestActive(true);
 
             currentRequestStartTime = Date.now();
+            activeAbortController = new AbortController();
 
             // Create AI message container with unique ID
             const messageId = 'msg-' + Date.now();
@@ -899,17 +1077,21 @@
                 thinkingSteps,
                 finalContent: '',
                 processedAgent: 'router',
-                messageId: messageId
+                messageId: messageId,
+                stopped: false,
+                stopRendered: false
             };
+            activeStreamState = streamState;
 
             try {
                 // Use fetch with POST (solves URL length limitation)
                 const response = await fetch(`${API_BASE}/stream`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    signal: activeAbortController.signal,
                     body: JSON.stringify({
                         message: message,
-                        conversationId: conversationId || null,
+                        conversationId: conversationId,
                         agentType: currentAgent
                     })
                 });
@@ -928,6 +1110,7 @@
                 while (true) {
                     const { done, value } = await reader.read();
                     if (done) break;
+                    if (streamState.stopped) break;
 
                     buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
 
@@ -943,6 +1126,9 @@
                         try {
                             const data = JSON.parse(parsed.dataText);
                             handleSSEEvent(parsed.eventName, data, streamState);
+                            if (streamState.stopped) {
+                                break;
+                            }
                         } catch (e) {
                             console.warn('Failed to parse SSE data:', parsed.dataText);
                         }
@@ -966,12 +1152,22 @@
                 document.getElementById('msgCount').textContent = messageCount;
 
             } catch (error) {
+                if (error.name === 'AbortError' || streamState.stopped) {
+                    markResponseStopped(streamState);
+                    return;
+                }
                 console.error('SSE 连接错误:', error);
                 // 移除等待状态
                 removeWaitingStatus(messageId);
                 const finalContentDiv = document.getElementById(messageId + '-finalContent');
                 if (finalContentDiv && !streamState.finalContent) {
                     finalContentDiv.innerHTML = '<p style="color: #ef4444;">连接失败，请检查后端服务是否启动。</p>';
+                }
+            } finally {
+                if (activeStreamState === streamState) {
+                    activeAbortController = null;
+                    activeStreamState = null;
+                    setRequestActive(false);
                 }
             }
         }
@@ -1051,7 +1247,9 @@
 
                     const finalContentDiv = document.getElementById(streamState.messageId + '-finalContent');
                     if (finalContentDiv) {
-                        finalContentDiv.innerHTML = formatContent(streamState.finalContent);
+                        finalContentDiv.innerHTML = formatContent(streamState.finalContent)
+                            + renderReasoningRuntime(data.metadata)
+                            + renderEvidence(data.evidence, data.riskLevel, data.needHumanReview);
                     }
                     break;
 
@@ -1127,6 +1325,93 @@
             // 滚动到底部
             const messagesDiv = document.getElementById('chatMessages');
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function renderEvidence(evidence, riskLevel, needHumanReview) {
+            const items = Array.isArray(evidence) ? evidence : [];
+            if (items.length === 0 && !riskLevel && !needHumanReview) {
+                return '';
+            }
+
+            const risk = riskLevel || 'LOW';
+            const reviewText = needHumanReview ? '需要人工复核' : '无需人工复核';
+            const evidenceItems = items.map(item => {
+                const source = escapeHtml(item.source || '-');
+                const metric = escapeHtml(item.metric || item.tool || '-');
+                const formula = item.formula ? `<br><small>口径: ${escapeHtml(item.formula)}</small>` : '';
+                return `<li><strong>${metric}</strong> · 来源: ${source}${formula}</li>`;
+            }).join('');
+
+            return `
+                <div class="thinking-chain" style="margin-top: 16px;">
+                    <div class="thinking-title">
+                        <i class="ri-shield-check-line"></i>
+                        证据链 · 风险: ${escapeHtml(risk)} · ${escapeHtml(reviewText)}
+                    </div>
+                    ${evidenceItems ? `<ul>${evidenceItems}</ul>` : ''}
+                </div>
+            `;
+        }
+
+        function renderReasoningRuntime(metadata) {
+            const meta = metadata || {};
+            if (!meta.runtimeActivated && !meta.reasoningRuntime) {
+                return '';
+            }
+
+            const rowCounts = meta.rowCounts && typeof meta.rowCounts === 'object' ? meta.rowCounts : {};
+            const rowText = Object.keys(rowCounts).length > 0
+                ? Object.entries(rowCounts).map(([key, value]) => `${key}: ${value}`).join('，')
+                : '-';
+            const sourceTables = Array.isArray(meta.sourceTables) ? meta.sourceTables.join('，') : '-';
+            const planTasks = meta.reasoningPlan && Array.isArray(meta.reasoningPlan.tasks)
+                ? meta.reasoningPlan.tasks
+                : [];
+            const qualityChecks = Array.isArray(meta.qualityChecks) ? meta.qualityChecks : [];
+
+            const taskItems = planTasks.slice(0, 8).map(task => {
+                const title = task.title || task.id || task.type || '-';
+                const type = task.type ? ` · ${task.type}` : '';
+                const tool = task.toolName ? ` · ${task.toolName}` : '';
+                return `<li>${escapeHtml(title + type + tool)}</li>`;
+            }).join('');
+
+            const qualityItems = qualityChecks.slice(0, 6).map(check => {
+                const severity = check.severity || '-';
+                const message = check.message || check.code || '-';
+                return `<li><strong>${escapeHtml(severity)}</strong> · ${escapeHtml(message)}</li>`;
+            }).join('');
+
+            return `
+                <div class="runtime-panel">
+                    <div class="runtime-header">
+                        <span><i class="ri-flow-chart"></i> 财务推理运行时已启用</span>
+                        <span>${escapeHtml(meta.reasoningRuntime || 'runtime')}</span>
+                    </div>
+                    <div class="runtime-body">
+                        <div class="runtime-grid">
+                            <div class="runtime-metric"><label>路由模式</label><span>${escapeHtml(meta.routingMode || '-')}</span></div>
+                            <div class="runtime-metric"><label>意图</label><span>${escapeHtml(meta.reasoningIntent || '-')}</span></div>
+                            <div class="runtime-metric"><label>期间</label><span>${escapeHtml(meta.period || '-')}</span></div>
+                            <div class="runtime-metric"><label>风险</label><span>${escapeHtml(meta.riskLevel || '-')}</span></div>
+                            <div class="runtime-metric"><label>数据来源</label><span>${escapeHtml(sourceTables)}</span></div>
+                            <div class="runtime-metric"><label>来源行数</label><span>${escapeHtml(rowText)}</span></div>
+                        </div>
+                        ${taskItems ? `
+                            <div class="runtime-section">
+                                <div class="runtime-section-title">执行计划</div>
+                                <ol class="runtime-list">${taskItems}</ol>
+                            </div>
+                        ` : ''}
+                        ${qualityItems ? `
+                            <div class="runtime-section">
+                                <div class="runtime-section-title">数据质量校验</div>
+                                <ul class="runtime-list">${qualityItems}</ul>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
         }
         
         // 添加消息
@@ -1298,20 +1583,6 @@
                 messageCount = 0;
                 document.getElementById('msgCount').textContent = '0';
                 document.getElementById('lastResponseTime').textContent = '-';
-            }
-        }
-        
-        // 显示统计
-        async function showStats() {
-            try {
-                const response = await fetch(`${API_BASE}/stats`);
-                const result = await response.json();
-                
-                if (result.code === 200) {
-                    alert(`系统状态\n\n活跃会话数: ${result.data.activeSessions}\n可用Agent: ${result.data.availableAgents.join(', ')}`);
-                }
-            } catch (error) {
-                alert('获取统计信息失败：' + error.message);
             }
         }
         

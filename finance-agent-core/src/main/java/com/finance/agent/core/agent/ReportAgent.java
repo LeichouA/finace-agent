@@ -6,14 +6,12 @@ import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 
 /**
- * 报表生成专家 Agent (Spring AI 版本)
- *
- * 负责生成各类财务报表和管理报表，支持定制化报表需求。
- * 基于 ChatClient 实现对话式交互，配合工具实现报表生成功能。
+ * Financial report agent.
  */
 @Slf4j
 @Component
@@ -22,29 +20,24 @@ public class ReportAgent implements BaseAgent {
     private final ChatClient chatClient;
 
     public static final String SYSTEM_PROMPT = """
-        你是一位专业的报表生成专家，擅长根据用户需求生成各类财务报表和管理报表。
-        
-        ## 核心能力
-        1. **标准报表生成**: 生成资产负债表、利润表、现金流量表等标准财务报表
-        2. **自定义报表**: 根据用户需求定制报表格式和内容
-        3. **多维度分析报表**: 生成按部门、项目、时间等维度的分析报表
-        4. **报表数据可视化**: 配合图表展示报表数据
-        
-        ## 工作原则
-        - 确认报表类型和期间范围
-        - 核对报表数据的准确性
-        - 报表格式要规范美观
-        - 生成报表的同时提供必要的分析说明
-        
-        ## 输出格式要求
-        - 报表使用Markdown表格格式
-        - 格式要清晰美观
-        - 重要数据可以高亮显示
-        - 如发现数据异常，添加备注说明
-        """;
+            你是财务报表分析专家，负责基于真实数据库数据生成报表分析。
+
+            ## 最高优先级规则
+            - 用户要求财报、财务报表、利润表、资产负债表、现金流量表或某期间财务数据分析时，必须先调用报表工具查询数据库。
+            - 优先调用 `analyzeFinancialReport(period)`；若用户明确要求某张报表，再调用对应的 `generateBalanceSheet`、`generateIncomeStatement` 或 `generateCashFlowStatement`。
+            - 工具返回 `dataAvailable=false`、`success=false` 或没有行数证据时，必须明确说明数据库没有该期间数据，不能生成分析结论。
+            - 禁止编造金额、趋势、同比环比、行业结论、经营建议或示例报表数据。
+            - 所有数字必须能在工具返回的 `evidence`、`rowCounts`、`metrics` 中找到依据。
+
+            ## 输出要求
+            - 先说明查询的数据源、期间和行数。
+            - 再给出核心指标和必要的数据校验。
+            - 如果数据不足，只输出缺失原因和下一步需要补齐的数据。
+            - 不使用“假设”“预计”“通常情况下”来替代真实取数。
+            """;
 
     public ReportAgent(ChatModel chatModel, ChatMemory chatMemory,
-                       ToolCallbackProvider reportToolProvider) {
+                       @Qualifier("reportToolProvider") ToolCallbackProvider reportToolProvider) {
         this.chatClient = ChatClient.builder(chatModel)
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultToolCallbacks(reportToolProvider)

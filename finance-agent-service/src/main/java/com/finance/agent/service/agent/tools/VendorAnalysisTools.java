@@ -1,5 +1,6 @@
 package com.finance.agent.service.agent.tools;
 
+import com.finance.agent.core.semantic.MetricRegistry;
 import com.finance.agent.service.mapper.VendorRawBillMapper;
 import org.springframework.ai.tool.annotation.Tool;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 public class VendorAnalysisTools {
 
     private final VendorRawBillMapper vendorRawBillMapper;
+    private final MetricRegistry metricRegistry;
 
     // ==================== 供应商分析 ====================
 
@@ -68,6 +70,11 @@ public class VendorAnalysisTools {
                     ? totalGrossProfit.divide(totalSaleAmount, 4, RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(100))
                     : BigDecimal.ZERO);
             result.put("supplierDetails", summary);
+            result.put("evidence", List.of(
+                    metricRegistry.evidence("sale_amount", costPeriod, "getSupplierSummary", summary.size()),
+                    metricRegistry.evidence("gross_profit", costPeriod, "getSupplierSummary", summary.size()),
+                    metricRegistry.evidence("order_count", costPeriod, "getSupplierSummary", summary.size())
+            ));
 
             result.put("message", String.format("账期 %s 共 %d 家供应商，总销售额 %s 元，总毛利 %s 元",
                     costPeriod, summary.size(), formatMoney(totalSaleAmount), formatMoney(totalGrossProfit)));
@@ -357,6 +364,12 @@ public class VendorAnalysisTools {
                     : BigDecimal.ZERO);
             result.put("highProfitSupplierCount", highProfitCount); // 毛利率>30%
             result.put("lowProfitSupplierCount", lowProfitCount);   // 毛利率<10%
+            result.put("evidence", List.of(
+                    metricRegistry.evidence("sale_amount", costPeriod, "getGrossProfitAnalysis", analysis.size()),
+                    metricRegistry.evidence("cost_amount", costPeriod, "getGrossProfitAnalysis", analysis.size()),
+                    metricRegistry.evidence("gross_profit", costPeriod, "getGrossProfitAnalysis", analysis.size()),
+                    metricRegistry.evidence("gross_profit_rate", costPeriod, "getGrossProfitAnalysis", analysis.size())
+            ));
 
             result.put("message", String.format("账期 %s 整体毛利率 %.2f%%，高毛利供应商 %d 家，低毛利供应商 %d 家",
                     costPeriod,

@@ -3,6 +3,8 @@ package com.finance.agent.service.agent.tools;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
 import com.alibaba.excel.write.metadata.WriteSheet;
+import com.finance.agent.service.agent.governance.ToolGovernanceService;
+import com.finance.agent.service.agent.governance.ToolRiskLevel;
 import com.finance.agent.service.entity.VendorRawBillExport;
 import com.finance.agent.service.mapper.VendorRawBillMapper;
 import org.springframework.ai.tool.annotation.Tool;
@@ -27,6 +29,7 @@ import java.util.*;
 public class VendorExportTools {
 
     private final VendorRawBillMapper vendorRawBillMapper;
+    private final ToolGovernanceService toolGovernanceService;
 
     /**
      * 默认导出目录
@@ -54,6 +57,10 @@ public class VendorExportTools {
         log.info("[VendorExportTools] 开始导出账期日期为 {} 的供应商原始账单数据", costDayPeriod);
 
         Map<String, Object> result = new HashMap<>();
+        var blocked = toolGovernanceService.blockedResult("exportVendorRawBillByDate", ToolRiskLevel.EXPORT);
+        if (blocked.isPresent()) {
+            return blocked.get();
+        }
 
         try {
             // 参数校验

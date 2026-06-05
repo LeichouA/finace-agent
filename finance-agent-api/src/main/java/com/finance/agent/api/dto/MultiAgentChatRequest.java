@@ -1,22 +1,30 @@
 package com.finance.agent.api.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
- * 澶?Agent 瀵硅瘽璇锋眰
+ * Request body for the SSE stream chat endpoint.
  */
 @Data
-@Schema(description = "澶?Agent 瀵硅瘽璇锋眰")
+@Schema(description = "Multi-agent stream chat request")
 public class MultiAgentChatRequest {
 
-    @Schema(description = "浼氳瘽ID锛岀敤浜庣淮鎶ゅ璇濅笂涓嬫枃锛岄娆″璇濆彲涓嶄紶")
+    @Schema(description = "Conversation ID. A new one is generated when omitted.")
+    @Size(max = 128, message = "conversationId must be no longer than 128 characters")
     private String conversationId;
 
-    @Schema(description = "鐢ㄦ埛娑堟伅", required = true, example = "甯垜鐢熸垚鏀跺埌鎶曡祫娆?0涓囩殑鍑瘉锛屽苟瀹℃牳鏄惁鍚堣")
+    @Schema(description = "User message", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotBlank(message = "message is required")
+    @Size(max = 4000, message = "message must be no longer than 4000 characters")
     private String message;
 
-    @Schema(description = "Compatibility field. Unified intelligent routing is always used and this field is ignored.", allowableValues = {"voucher", "report", "tax", "query", "audit"})
+    @Schema(description = "Compatibility field. Unified intelligent routing is always used and this field is ignored.",
+            allowableValues = {"voucher", "report", "tax", "query", "audit"})
+    @Pattern(regexp = "^(|voucher|report|tax|query|audit|vendor|router)$",
+            message = "agentType must be one of voucher, report, tax, query, audit, vendor, router")
     private String agentType;
 }
-

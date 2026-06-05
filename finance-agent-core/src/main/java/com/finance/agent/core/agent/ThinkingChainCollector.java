@@ -1,7 +1,7 @@
 package com.finance.agent.core.agent;
 
-import com.finance.agent.api.vo.MultiAgentChatResponse.ThinkingStep;
 import com.finance.agent.api.vo.ThinkingChainEvent;
+import com.finance.agent.api.vo.ThinkingStep;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -159,6 +159,12 @@ public class ThinkingChainCollector {
             listeners.clear();
             stepCounter = 0;
         }
+
+        void clearSteps() {
+            steps.clear();
+            stepStartTimes.clear();
+            stepCounter = 0;
+        }
     }
 
     private final Map<String, SessionThinkingChain> sessionChains = new ConcurrentHashMap<>();
@@ -206,6 +212,10 @@ public class ThinkingChainCollector {
         if (chain != null) {
             chain.clear();
         }
+    }
+
+    public void clearSteps(String sessionId) {
+        getOrCreate(sessionId).clearSteps();
     }
 
     public String buildIntentAnalysisContent(String intent, double confidence, String description) {

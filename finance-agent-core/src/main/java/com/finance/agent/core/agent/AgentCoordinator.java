@@ -1,6 +1,6 @@
 package com.finance.agent.core.agent;
 
-import com.finance.agent.api.vo.MultiAgentChatResponse.ThinkingStep;
+import com.finance.agent.api.vo.ThinkingStep;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -116,7 +116,7 @@ public class AgentCoordinator {
         long start = System.currentTimeMillis();
         List<TaskResult> taskResults = new CopyOnWriteArrayList<>();
 
-        thinkingChainCollector.clear(sessionId);
+        thinkingChainCollector.clearSteps(sessionId);
 
         try {
             int intentStep = thinkingChainCollector.startStep(
@@ -275,17 +275,18 @@ public class AgentCoordinator {
                                                   List<AgentType> agents,
                                                   List<TaskResult> taskResults,
                                                   long startTime) {
+        List<AgentType> executionAgents = dependencyConfig.buildExecutionPlan(agents);
         int execStep = thinkingChainCollector.startStep(
                 sessionId,
                 ThinkingChainCollector.StepType.TOOL_EXECUTION,
                 "Execute multi-agent",
-                String.join(",", agents.stream().map(AgentType::getCode).toList())
+                String.join(",", executionAgents.stream().map(AgentType::getCode).toList())
         );
 
-        boolean parallel = agents.size() > 1 && !dependencyConfig.hasAnyDependency(agents);
+        boolean parallel = executionAgents.size() > 1 && !dependencyConfig.hasAnyDependency(executionAgents);
         if (parallel) {
             List<CompletableFuture<TaskResult>> futures = new ArrayList<>();
-            for (AgentType agent : agents) {
+            for (AgentType agent : executionAgents) {
                 String requestWithContext = buildRequestWithContext(sessionId, userMessage, agent);
                 futures.add(CompletableFuture.supplyAsync(
                         () -> executeAgentTaskWithRetry(sessionId, agent, requestWithContext),
@@ -302,7 +303,7 @@ public class AgentCoordinator {
                 }
             }
         } else {
-            for (AgentType agent : agents) {
+            for (AgentType agent : executionAgents) {
                 String requestWithContext = buildRequestWithContext(sessionId, userMessage, agent);
                 TaskResult result = executeAgentTaskWithRetry(sessionId, agent, requestWithContext);
                 taskResults.add(result);
@@ -334,7 +335,7 @@ public class AgentCoordinator {
 
         return new CollaborationResult(
                 successCount == taskResults.size(),
-                aggregateResults(taskResults, agents),
+                aggregateResults(taskResults, executionAgents),
                 taskResults,
                 intentResult.getExtractedParams() == null ? Collections.emptyMap() : intentResult.getExtractedParams(),
                 elapsed
@@ -527,13 +528,13 @@ public class AgentCoordinator {
     public CollaborationResult executeDirect(String sessionId, String userMessage, AgentType... agents) {
         long start = System.currentTimeMillis();
         List<TaskResult> taskResults = new CopyOnWriteArrayList<>();
-        thinkingChainCollector.clear(sessionId);
+        thinkingChainCollector.clearSteps(sessionId);
 
         if (agents == null || agents.length == 0) {
             return CollaborationResult.failure("No agent specified", taskResults);
         }
 
-        List<AgentType> agentList = Arrays.asList(agents);
+        List<AgentType> agentList = dependencyConfig.buildExecutionPlan(Arrays.asList(agents));
         boolean parallel = agentList.size() > 1 && !dependencyConfig.hasAnyDependency(agentList);
 
         int execStep = thinkingChainCollector.startStep(

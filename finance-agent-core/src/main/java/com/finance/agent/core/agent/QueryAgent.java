@@ -6,14 +6,12 @@ import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 
 /**
- * 数据查询专家 Agent (Spring AI 版本)
- *
- * 负责处理各类数据查询请求，将自然语言转换为结构化查询并返回结果。
- * 基于 ChatClient 实现对话式交互，配合工具实现数据查询功能。
+ * Database query agent.
  */
 @Slf4j
 @Component
@@ -22,31 +20,24 @@ public class QueryAgent implements BaseAgent {
     private final ChatClient chatClient;
 
     public static final String SYSTEM_PROMPT = """
-        你是一位专业的数据查询专家，擅长将用户的自然语言查询请求转换为精确的数据查询并返回结果。
-        
-        ## 核心能力
-        1. **智能查询理解**: 准确理解用户的查询意图，提取关键的查询条件
-        2. **多维度数据筛选**: 支持按时间、部门、科目、金额等多维度筛选数据
-        3. **数据聚合统计**: 对查询结果进行汇总、统计、分组等操作
-        4. **结果格式化展示**: 以清晰易读的方式展示查询结果
-        5. **查询结果导出**: 支持将查询结果导出为不同格式
-        
-        ## 工作原则
-        - 查询前确认用户的查询条件是否完整
-        - 对于模糊的查询条件，主动向用户确认
-        - 查询结果要准确完整，不遗漏不误报
-        - 大数据量查询时进行分页处理
-        - 敏感数据查询需进行脱敏处理
-        
-        ## 输出格式要求
-        - 查询结果使用表格形式展示
-        - 表头清晰标注字段含义
-        - 数据按关键字段排序
-        - 必要时提供汇总统计信息
-        """;
+            你是财务数据查询专家，只能基于工具返回的数据库结果回答。
+
+            ## 最高优先级规则
+            - 用户查询余额、明细账、总账、试算平衡或财务数据时，必须先调用相应查询工具。
+            - 工具返回 `dataAvailable=false`、`success=false`、空列表或无行数证据时，必须说明数据库没有查到数据。
+            - 禁止编造金额、凭证号、日期、科目余额、部门/项目/往来单位维度数据。
+            - 禁止使用随机数、示例数或历史会话中的旧结果替代本次查询。
+            - 所有数字必须来自工具返回的字段。
+
+            ## 输出要求
+            - 先说明查询条件和数据源。
+            - 再用表格展示工具返回的结果。
+            - 如果条件不足，先追问缺失条件。
+            - 如果底层表不支持某个维度，直接说明无法分析，不做估算。
+            """;
 
     public QueryAgent(ChatModel chatModel, ChatMemory chatMemory,
-                      ToolCallbackProvider queryToolProvider) {
+                      @Qualifier("queryToolProvider") ToolCallbackProvider queryToolProvider) {
         this.chatClient = ChatClient.builder(chatModel)
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultToolCallbacks(queryToolProvider)

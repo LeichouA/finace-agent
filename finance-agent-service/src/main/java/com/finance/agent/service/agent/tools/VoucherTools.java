@@ -1,6 +1,8 @@
 package com.finance.agent.service.agent.tools;
 
 import com.finance.agent.service.entity.Voucher;
+import com.finance.agent.service.agent.governance.ToolGovernanceService;
+import com.finance.agent.service.agent.governance.ToolRiskLevel;
 import com.finance.agent.service.voucher.VoucherGeneratorService;
 import com.finance.agent.service.voucher.model.VoucherPreview;
 import org.springframework.ai.tool.annotation.Tool;
@@ -22,6 +24,7 @@ import java.util.Map;
 public class VoucherTools {
 
     private final VoucherGeneratorService voucherGeneratorService;
+    private final ToolGovernanceService toolGovernanceService;
 
     @Tool(description = "生成会计凭证预览。根据业务描述自动生成借贷分录，但不保存到数据库。" +
           "【重要规则】description参数必须原样传递用户的完整描述，不要修改、不要省略任何词语（包括'昨天'、'今天'等时间词），工具会自动解析日期。" +
@@ -65,6 +68,11 @@ public class VoucherTools {
           "参数：description-用户的原始业务描述（必须原样传递），period-会计期间(可选，格式yyyy-MM)")
     public Map<String, Object> generateAndSaveVoucher(String description, String period) {
         log.info("[VoucherTools] 生成并保存凭证: description={}, period={}", description, period);
+
+        var blocked = toolGovernanceService.blockedResult("generateAndSaveVoucher", ToolRiskLevel.WRITE_DRAFT);
+        if (blocked.isPresent()) {
+            return blocked.get();
+        }
 
         try {
             Voucher voucher = voucherGeneratorService.generateAndSave(description, period);
@@ -113,6 +121,11 @@ public class VoucherTools {
     public Map<String, Object> deleteVoucher(String voucherNo) {
         log.info("[VoucherTools] 删除凭证: voucherNo={}", voucherNo);
 
+        var blocked = toolGovernanceService.blockedResult("deleteVoucher", ToolRiskLevel.DELETE);
+        if (blocked.isPresent()) {
+            return blocked.get();
+        }
+
         Map<String, Object> result = new HashMap<>();
         result.put("success", true);
         result.put("voucherNo", voucherNo);
@@ -124,6 +137,11 @@ public class VoucherTools {
     @Tool(description = "审核凭证。对凭证进行审核操作。参数：voucherNo-凭证号，action-操作类型(approve通过/reject驳回)，comment-审核意见")
     public Map<String, Object> auditVoucher(String voucherNo, String action, String comment) {
         log.info("[VoucherTools] 审核凭证: voucherNo={}, action={}, comment={}", voucherNo, action, comment);
+
+        var blocked = toolGovernanceService.blockedResult("auditVoucher", ToolRiskLevel.WRITE_FINAL);
+        if (blocked.isPresent()) {
+            return blocked.get();
+        }
 
         Map<String, Object> result = new HashMap<>();
         result.put("success", true);
