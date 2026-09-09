@@ -26,10 +26,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * SSE entry point for multi-agent chat.
+ * SSE entry point for supplier report query, analysis, and email delivery.
  */
 @Slf4j
-@Tag(name = "Multi-Agent Chat", description = "SSE streaming chat")
+@Tag(name = "Supplier Report Chat", description = "Supplier report query, analysis, and email delivery")
 @RestController
 @RequestMapping("/api/multi-agent")
 @RequiredArgsConstructor
@@ -44,7 +44,7 @@ public class MultiAgentController {
     @Qualifier("sseExecutor")
     private final ExecutorService executor;
 
-    @Operation(summary = "Stream Chat (POST)", description = "SSE streaming chat via POST")
+    @Operation(summary = "Supplier Report Chat (POST)", description = "SSE streaming supplier report chat")
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamChatPost(@Valid @RequestBody MultiAgentChatRequest request) {
         log.info("Received SSE POST request: {}", request.getMessage());

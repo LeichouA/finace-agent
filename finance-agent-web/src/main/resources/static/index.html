@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>财务智能助手 - 多Agent协作平台</title>
+    <title>供应商报表查询分析助手</title>
     <link href="https://cdn.jsdelivr.net/npm/github-markdown-css@5.5.0/github-markdown.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
     <style>
@@ -771,18 +771,18 @@
 </head>
 <body>
     <div class="chat-container">
-        <!-- 左侧边栏 - Agent 选择 -->
+        <!-- 左侧边栏 - 业务范围 -->
         <div class="sidebar">
             <div class="sidebar-header">
-                <h2><i class="ri-robot-2-line"></i> Agent 团队</h2>
-                <p>选择专业 Agent 或使用智能路由</p>
+                <h2><i class="ri-store-2-line"></i> 供应商报表</h2>
+                <p>查询、分析与邮件发送</p>
             </div>
             <div class="agent-list">
-                <div class="agent-item agent-router active" data-agent="router">
-                    <div class="icon"><i class="ri-route-line"></i></div>
+                <div class="agent-item agent-router active" data-agent="vendor">
+                    <div class="icon"><i class="ri-store-2-line"></i></div>
                     <div class="info">
-                        <h3>智能路由</h3>
-                        <p>自动分发到专业Agent</p>
+                        <h3>供应商分析</h3>
+                        <p>供应商报表查询分析</p>
                     </div>
                     <div class="status"></div>
                 </div>
@@ -793,10 +793,10 @@
         <div class="main-chat">
             <div class="chat-header">
                 <div class="left">
-                    <div class="avatar" id="headerAvatar"><i class="ri-route-line"></i></div>
+                    <div class="avatar" id="headerAvatar"><i class="ri-store-2-line"></i></div>
                     <div class="info">
-                        <h1 id="headerTitle">智能路由 · 小财</h1>
-                        <p id="headerDesc">自动识别意图，协调多Agent协作</p>
+                        <h1 id="headerTitle">供应商报表助手 · 小财</h1>
+                        <p id="headerDesc">供应商报表查询、分析与邮件发送</p>
                     </div>
                 </div>
                 <div class="right">
@@ -808,8 +808,8 @@
                 <div class="message assistant">
                     <div class="avatar"><i class="ri-robot-line"></i></div>
                     <div class="content">
-                        <div class="agent-tag router"><i class="ri-route-line"></i> 智能路由</div>
-                        <p>您好！我是财务智能助手<strong>小财</strong>，我会自动识别您的意图，为您提供专业的财务服务。请直接告诉我您的需求即可。</p>
+                        <div class="agent-tag router"><i class="ri-store-2-line"></i> 供应商分析</div>
+                        <p>您好！我是供应商报表助手<strong>小财</strong>，可以查询并分析供应商销售、成本、毛利、趋势和异常数据，也可以将分析报告发送到邮箱。</p>
                     </div>
                 </div>
             </div>
@@ -817,31 +817,28 @@
             <div class="stats-bar">
                 <div class="stat"><i class="ri-message-3-line"></i> <span id="msgCount">0</span> 条消息</div>
                 <div class="stat"><i class="ri-time-line"></i> 响应时间: <span id="lastResponseTime">-</span></div>
-                <div class="stat"><i class="ri-cpu-line"></i> 当前Agent: <span id="currentAgent">智能路由</span></div>
+                <div class="stat"><i class="ri-cpu-line"></i> 当前业务: <span id="currentAgent">供应商分析</span></div>
             </div>
             
             <div class="chat-input-area">
                 <div class="quick-actions">
-                    <button onclick="sendQuickMessage('帮我生成一张收到张三投资款50万的凭证，然后审核一下是否合规')">
-                        <i class="ri-file-add-line"></i> 生成凭证+审核
-                    </button>
-                    <button onclick="sendQuickMessage('生成资产负债表和利润表')">
-                        <i class="ri-bar-chart-2-line"></i> 生成报表
-                    </button>
-                    <button onclick="sendQuickMessage('帮我计算增值税，销售额100万，进项税额8万')">
-                        <i class="ri-money-cny-circle-line"></i> 计算税费
-                    </button>
-                    <button onclick="sendQuickMessage('查询银行存款科目的余额和明细')">
-                        <i class="ri-search-line"></i> 查询账务
-                    </button>
                     <button onclick="sendQuickMessage('帮我分析本月各供应商的毛利情况')">
-                        <i class="ri-store-2-line"></i> 供应商分析
+                        <i class="ri-store-2-line"></i> 毛利分析
+                    </button>
+                    <button onclick="sendQuickMessage('查询本月供应商销售额占比排名')">
+                        <i class="ri-bar-chart-2-line"></i> 销售排名
+                    </button>
+                    <button onclick="sendQuickMessage('分析本月毛利异常的供应商')">
+                        <i class="ri-alarm-warning-line"></i> 异常预警
+                    </button>
+                    <button onclick="sendQuickMessage('把本月供应商成本毛利分析报告发送到默认邮箱')">
+                        <i class="ri-mail-send-line"></i> 邮件发送
                     </button>
                 </div>
                 <div class="input-container">
                     <textarea 
                         id="messageInput" 
-                        placeholder="请输入您的需求，例如：帮我生成一张收到投资款100万的凭证..."
+                        placeholder="请输入供应商报表需求，例如：分析本月供应商毛利并发送到邮箱..."
                         rows="1"
                         onkeydown="handleKeyDown(event)"
                     ></textarea>
@@ -854,7 +851,7 @@
     <script>
         const API_BASE = 'http://localhost:7896/api/multi-agent';
         let conversationId = null;
-        let currentAgent = 'router';
+        let currentAgent = 'vendor';
         let messageCount = 0;
         let currentRequestStartTime = 0;
         let currentElapsedMs = 0;
@@ -866,11 +863,11 @@
         
         // Agent 信息映射
         const agentInfo = {
-            router: { 
-                name: '智能路由', 
-                icon: 'ri-route-line', 
+            vendor: {
+                name: '供应商分析',
+                icon: 'ri-store-2-line',
                 tag: 'router',
-                desc: '自动识别意图，协调多Agent协作'
+                desc: '供应商报表查询、分析与邮件发送'
             }
         };
         
@@ -1038,7 +1035,7 @@
             const messageDiv = document.createElement('div');
             messageDiv.className = 'message assistant';
             messageDiv.id = messageId;
-            const info = agentInfo[currentAgent] || agentInfo.router;
+            const info = agentInfo[currentAgent] || agentInfo.vendor;
 
             messageDiv.innerHTML = `
                 <div class="avatar"><i class="${info.icon}"></i></div>
@@ -1076,7 +1073,7 @@
             const streamState = {
                 thinkingSteps,
                 finalContent: '',
-                processedAgent: 'router',
+                processedAgent: 'vendor',
                 messageId: messageId,
                 stopped: false,
                 stopRendered: false
@@ -1231,7 +1228,7 @@
                     removeWaitingStatus(streamState.messageId);
                     
                     streamState.finalContent = data.content || streamState.finalContent;
-                    streamState.processedAgent = data.processedAgent || streamState.processedAgent || 'router';
+                    streamState.processedAgent = data.processedAgent || streamState.processedAgent || 'vendor';
                     currentElapsedMs = data.elapsedMs || (Date.now() - currentRequestStartTime);
 
                     // Update agent tag
@@ -1239,7 +1236,7 @@
                     const agentTag = messageEl ? messageEl.querySelector('.agent-tag') : null;
                     const avatar = messageEl ? messageEl.querySelector('.avatar i') : null;
                     if (agentTag) {
-                        const agentInfoFinal = agentInfo[streamState.processedAgent] || agentInfo.router;
+                        const agentInfoFinal = agentInfo[streamState.processedAgent] || agentInfo.vendor;
                         agentTag.className = `agent-tag ${agentInfoFinal.tag}`;
                         agentTag.innerHTML = `<i class="${agentInfoFinal.icon}"></i> ${agentInfoFinal.name}`;
                         if (avatar) avatar.className = agentInfoFinal.icon;
@@ -1385,7 +1382,7 @@
             return `
                 <div class="runtime-panel">
                     <div class="runtime-header">
-                        <span><i class="ri-flow-chart"></i> 财务推理运行时已启用</span>
+                        <span><i class="ri-flow-chart"></i> 供应商分析运行时</span>
                         <span>${escapeHtml(meta.reasoningRuntime || 'runtime')}</span>
                     </div>
                     <div class="runtime-body">
@@ -1415,13 +1412,13 @@
         }
         
         // 添加消息
-        function addMessage(role, content, agentType = 'router', thinkingSteps = null) {
+        function addMessage(role, content, agentType = 'vendor', thinkingSteps = null) {
             const messagesDiv = document.getElementById('chatMessages');
             const messageDiv = document.createElement('div');
             messageDiv.className = `message ${role}`;
             
             if (role === 'assistant') {
-                const info = agentInfo[agentType] || agentInfo.router;
+                const info = agentInfo[agentType] || agentInfo.vendor;
                 const thinkingChainHtml = thinkingSteps && thinkingSteps.length > 0 
                     ? renderThinkingChain(thinkingSteps) 
                     : '';
@@ -1574,8 +1571,8 @@
                     <div class="message assistant">
                         <div class="avatar"><i class="ri-robot-line"></i></div>
                         <div class="content">
-                            <div class="agent-tag router"><i class="ri-route-line"></i> 智能路由</div>
-                            <p>对话已清空。有什么可以帮您的吗？</p>
+                            <div class="agent-tag router"><i class="ri-store-2-line"></i> 供应商分析</div>
+                            <p>对话已清空。请告诉我需要查询、分析或发送的供应商报表。</p>
                         </div>
                     </div>
                 `;

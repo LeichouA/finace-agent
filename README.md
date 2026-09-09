@@ -1,6 +1,6 @@
-# Finance Agent
+# Supplier Report Agent
 
-Spring Boot based finance multi-agent service.
+Spring Boot service focused on supplier report querying, analysis, and email delivery.
 
 ## Current HTTP API
 
@@ -18,11 +18,11 @@ Request body:
 {
   "conversationId": "optional-existing-session-id",
   "message": "user message",
-  "agentType": "optional-compatibility-field"
+  "agentType": "vendor"
 }
 ```
 
-`agentType` is kept only for request compatibility. Runtime routing is handled by the unified multi-agent coordinator.
+`agentType` is optional for compatibility; when present, only `vendor` is accepted. The runtime exposes only supplier analysis and report email tools.
 
 ## Project Layout
 

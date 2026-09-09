@@ -22,9 +22,8 @@ public class MultiAgentChatRequest {
     @Size(max = 4000, message = "message must be no longer than 4000 characters")
     private String message;
 
-    @Schema(description = "Compatibility field. Unified intelligent routing is always used and this field is ignored.",
-            allowableValues = {"voucher", "report", "tax", "query", "audit"})
-    @Pattern(regexp = "^(|voucher|report|tax|query|audit|vendor|router)$",
-            message = "agentType must be one of voucher, report, tax, query, audit, vendor, router")
+    @Schema(description = "Compatibility field. Only the vendor agent is enabled.",
+            allowableValues = {"vendor"})
+    @Pattern(regexp = "^(|vendor)$", message = "agentType must be vendor")
     private String agentType;
 }
