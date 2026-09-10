@@ -33,6 +33,7 @@ spring:
       port: ${REDIS_PORT:6379}
       database: 0
       password: ${REDIS_PASSWORD:123456}
+
       timeout: 10000
       lettuce:
         pool:
@@ -88,6 +89,15 @@ spring:
 # 邮件默认收件人
 mail:
   default-recipient: ${MAIL_DEFAULT_RECIPIENT:zhoulei@gancao.com}
+
+# Signed JWT resource-server boundary. With no JWK endpoint configured the application starts,
+# but every protected API request fails closed with 401 instead of silently running anonymously.
+finance:
+  security:
+    jwt:
+      jwk-set-uri: ${FINANCE_JWT_JWK_SET_URI:}
+      issuer: ${FINANCE_JWT_ISSUER:}
+      audience: ${FINANCE_JWT_AUDIENCE:finance-agent}
 
 # MyBatis Plus配置
 mybatis-plus:

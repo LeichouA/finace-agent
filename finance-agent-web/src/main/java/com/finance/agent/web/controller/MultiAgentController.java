@@ -3,7 +3,10 @@ package com.finance.agent.web.controller;
 import com.finance.agent.api.dto.MultiAgentChatRequest;
 import com.finance.agent.core.agent.AgentCoordinator;
 import com.finance.agent.core.agent.ThinkingChainCollector;
+import com.finance.agent.core.security.TenantContextHolder;
+import com.finance.agent.core.security.TenantExecutionContext;
 import com.finance.agent.service.agent.MultiAgentHarnessGateway;
+import com.finance.agent.service.memory.ConversationAuthorizationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -37,9 +40,10 @@ public class MultiAgentController {
 
     private final MultiAgentHarnessGateway harnessGateway;
     private final ThinkingChainCollector thinkingChainCollector;
-    private final Map<String, Future<?>> activeTasks = new ConcurrentHashMap<>();
-    private final Map<String, SseEmitterEmitter> activeEmitters = new ConcurrentHashMap<>();
-    private final Set<String> cancelledSessions = ConcurrentHashMap.newKeySet();
+    private final ConversationAuthorizationService conversationAuthorizationService;
+    private final Map<RunKey, Future<?>> activeTasks = new ConcurrentHashMap<>();
+    private final Map<RunKey, SseEmitterEmitter> activeEmitters = new ConcurrentHashMap<>();
+    private final Set<RunKey> cancelledSessions = ConcurrentHashMap.newKeySet();
 
     @Qualifier("sseExecutor")
     private final ExecutorService executor;
@@ -49,19 +53,24 @@ public class MultiAgentController {
     public SseEmitter streamChatPost(@Valid @RequestBody MultiAgentChatRequest request) {
         log.info("Received SSE POST request: {}", request.getMessage());
 
-        String sessionId = harnessGateway.resolveSessionId(request.getConversationId());
+        TenantExecutionContext tenantContext = TenantContextHolder.requireContext();
+        String sessionId = conversationAuthorizationService.resolveForChat(
+                tenantContext, request.getConversationId());
+        RunKey runKey = new RunKey(tenantContext.tenantId(), sessionId);
         SseEmitterEmitter emitter = SseEmitterBuilder.create(sessionId, thinkingChainCollector);
-        stopSession(sessionId);
-        cancelledSessions.remove(sessionId);
-        activeEmitters.put(sessionId, emitter);
+        stopSession(runKey);
+        cancelledSessions.remove(runKey);
+        activeEmitters.put(runKey, emitter);
 
         AtomicReference<FutureTask<Void>> taskRef = new AtomicReference<>();
         FutureTask<Void> task = new FutureTask<>(() -> {
-            executeStreamTask(taskRef.get(), emitter, sessionId, request.getMessage(), request.getAgentType());
+            executeStreamTask(
+                    tenantContext, taskRef.get(), emitter, runKey,
+                    sessionId, request.getMessage(), request.getAgentType());
             return null;
         });
         taskRef.set(task);
-        activeTasks.put(sessionId, task);
+        activeTasks.put(runKey, task);
         executor.submit(task);
         return emitter.getEmitter();
     }
@@ -73,21 +82,29 @@ public class MultiAgentController {
         if (sessionId == null || sessionId.isBlank()) {
             return Map.of("stopped", false, "reason", "missing_conversation_id");
         }
-        boolean stopped = stopSession(sessionId);
+        TenantExecutionContext tenantContext = TenantContextHolder.requireContext();
+        conversationAuthorizationService.requireCancel(tenantContext, sessionId);
+        boolean stopped = stopSession(new RunKey(tenantContext.tenantId(), sessionId));
         return Map.of("stopped", stopped, "conversationId", sessionId);
     }
 
     private void executeStreamTask(
-            Future<?> task, SseEmitterEmitter emitter, String sessionId, String message, String agentType) {
-        try {
-            if (isCancelled(sessionId)) {
+            TenantExecutionContext tenantContext,
+            Future<?> task,
+            SseEmitterEmitter emitter,
+            RunKey runKey,
+            String sessionId,
+            String message,
+            String agentType) {
+        try (TenantContextHolder.Scope ignored = TenantContextHolder.install(tenantContext)) {
+            if (isCancelled(runKey)) {
                 return;
             }
             emitter.sendSession(sessionId);
 
             long startTime = System.currentTimeMillis();
             AgentCoordinator.CollaborationResult result = harnessGateway.execute(sessionId, message, agentType);
-            if (isCancelled(sessionId)) {
+            if (isCancelled(runKey)) {
                 return;
             }
             long elapsed = System.currentTimeMillis() - startTime;
@@ -95,7 +112,7 @@ public class MultiAgentController {
             emitter.sendStreamEnd(sessionId);
             emitter.complete();
         } catch (Exception e) {
-            if (isCancelled(sessionId)) {
+            if (isCancelled(runKey)) {
                 log.info("Stream processing stopped by user: {}", sessionId);
                 emitter.complete();
                 return;
@@ -103,20 +120,20 @@ public class MultiAgentController {
             log.error("Stream processing failed", e);
             emitter.sendError(sessionId, e);
         } finally {
-            activeTasks.remove(sessionId, task);
-            activeEmitters.remove(sessionId, emitter);
-            cancelledSessions.remove(sessionId);
+            activeTasks.remove(runKey, task);
+            activeEmitters.remove(runKey, emitter);
+            cancelledSessions.remove(runKey);
         }
     }
 
-    private boolean stopSession(String sessionId) {
-        cancelledSessions.add(sessionId);
+    private boolean stopSession(RunKey runKey) {
+        cancelledSessions.add(runKey);
         boolean stopped = false;
-        Future<?> task = activeTasks.remove(sessionId);
+        Future<?> task = activeTasks.remove(runKey);
         if (task != null) {
             stopped = task.cancel(true);
         }
-        SseEmitterEmitter emitter = activeEmitters.remove(sessionId);
+        SseEmitterEmitter emitter = activeEmitters.remove(runKey);
         if (emitter != null) {
             emitter.complete();
             stopped = true;
@@ -124,7 +141,11 @@ public class MultiAgentController {
         return stopped;
     }
 
-    private boolean isCancelled(String sessionId) {
-        return cancelledSessions.contains(sessionId) || Thread.currentThread().isInterrupted();
+    private boolean isCancelled(RunKey runKey) {
+        return cancelledSessions.contains(runKey) || Thread.currentThread().isInterrupted();
+    }
+
+    /** Prevents equal conversation identifiers from colliding across tenants in this JVM. */
+    private record RunKey(long tenantId, String conversationId) {
     }
 }

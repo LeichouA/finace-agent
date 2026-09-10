@@ -750,6 +750,206 @@
             margin-bottom: 6px;
         }
 
+        /* Authentication and active tenant scope */
+        .auth-panel {
+            margin: 0 15px 16px;
+            padding: 14px;
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.07);
+        }
+
+        .auth-panel-header,
+        .auth-status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .auth-panel-header {
+            margin-bottom: 10px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .auth-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: #fecaca;
+        }
+
+        .auth-status.authenticated {
+            color: #bbf7d0;
+        }
+
+        .auth-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #f87171;
+        }
+
+        .auth-status.authenticated .auth-dot {
+            background: #4ade80;
+        }
+
+        .auth-scope {
+            margin-top: 10px;
+            display: grid;
+            gap: 5px;
+            font-size: 10px;
+            color: rgba(255,255,255,0.7);
+        }
+
+        .auth-scope div {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .auth-scope code {
+            color: #e0e7ff;
+            overflow-wrap: anywhere;
+            text-align: right;
+        }
+
+        .auth-panel button,
+        .auth-modal-actions button {
+            border: 0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .auth-panel button {
+            width: 100%;
+            margin-top: 12px;
+            padding: 8px 10px;
+            color: white;
+            background: rgba(99,102,241,0.9);
+        }
+
+        .scope-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            max-width: 300px;
+            padding: 6px 10px;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 999px;
+            font-size: 11px;
+            background: rgba(15,23,42,0.18);
+        }
+
+        .scope-badge span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .auth-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15,23,42,0.72);
+            backdrop-filter: blur(5px);
+        }
+
+        .auth-modal-backdrop.show {
+            display: flex;
+        }
+
+        .auth-modal {
+            width: min(620px, 100%);
+            border-radius: 18px;
+            padding: 24px;
+            background: white;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.32);
+        }
+
+        .auth-modal h2 {
+            color: #0f172a;
+            margin-bottom: 8px;
+            font-size: 20px;
+        }
+
+        .auth-modal > p {
+            color: #64748b;
+            line-height: 1.6;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+
+        .auth-modal label {
+            display: block;
+            margin-bottom: 7px;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .auth-modal textarea {
+            width: 100%;
+            min-height: 145px;
+            resize: vertical;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 12px;
+            font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+            outline: none;
+        }
+
+        .auth-modal textarea:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.14);
+        }
+
+        .auth-help {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 9px;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        .auth-error {
+            min-height: 20px;
+            margin-top: 8px;
+            color: #dc2626;
+            font-size: 12px;
+        }
+
+        .auth-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .auth-modal-actions button {
+            padding: 9px 16px;
+        }
+
+        .btn-primary { background: #4f46e5; color: white; }
+        .btn-secondary { background: #e2e8f0; color: #334155; }
+        .btn-danger { background: #fee2e2; color: #b91c1c; }
+
+        @media (max-width: 820px) {
+            body { padding: 0; }
+            .chat-container { height: 100vh; border-radius: 0; }
+            .sidebar { width: 220px; }
+            .scope-badge { display: none; }
+        }
+
         .runtime-list {
             margin: 0;
             padding-left: 18px;
@@ -774,18 +974,33 @@
         <!-- 左侧边栏 - 业务范围 -->
         <div class="sidebar">
             <div class="sidebar-header">
-                <h2><i class="ri-store-2-line"></i> 供应商报表</h2>
-                <p>查询、分析与邮件发送</p>
+                <h2><i class="ri-file-chart-line"></i> 财务报表</h2>
+                <p>当前租户与账套内的已发布报表</p>
             </div>
             <div class="agent-list">
                 <div class="agent-item agent-router active" data-agent="vendor">
                     <div class="icon"><i class="ri-store-2-line"></i></div>
                     <div class="info">
                         <h3>供应商分析</h3>
-                        <p>供应商报表查询分析</p>
+                        <p>已发布报表查询与分析</p>
                     </div>
                     <div class="status"></div>
                 </div>
+            </div>
+            <div class="auth-panel">
+                <div class="auth-panel-header">
+                    <span><i class="ri-shield-user-line"></i> 访问身份</span>
+                    <span class="auth-status" id="authStatus"><span class="auth-dot"></span>未认证</span>
+                </div>
+                <div class="auth-scope" id="authScope">
+                    <div><span>用户</span><code>-</code></div>
+                    <div><span>租户</span><code>-</code></div>
+                    <div><span>法人</span><code>-</code></div>
+                    <div><span>账套</span><code>-</code></div>
+                </div>
+                <button type="button" onclick="openAuthModal()">
+                    <i class="ri-key-2-line"></i> 配置访问令牌
+                </button>
             </div>
         </div>
         
@@ -795,11 +1010,16 @@
                 <div class="left">
                     <div class="avatar" id="headerAvatar"><i class="ri-store-2-line"></i></div>
                     <div class="info">
-                        <h1 id="headerTitle">供应商报表助手 · 小财</h1>
-                        <p id="headerDesc">供应商报表查询、分析与邮件发送</p>
+                        <h1 id="headerTitle">财务报表助手 · 小财</h1>
+                        <p id="headerDesc">仅查询当前授权范围内的已发布报表</p>
                     </div>
                 </div>
                 <div class="right">
+                    <div class="scope-badge" title="当前服务端授权范围">
+                        <i class="ri-building-4-line"></i>
+                        <span id="headerScope">尚未认证</span>
+                    </div>
+                    <button onclick="openAuthModal()"><i class="ri-shield-keyhole-line"></i> 身份</button>
                     <button onclick="clearChat()"><i class="ri-delete-bin-line"></i> 清空对话</button>
                 </div>
             </div>
@@ -809,7 +1029,7 @@
                     <div class="avatar"><i class="ri-robot-line"></i></div>
                     <div class="content">
                         <div class="agent-tag router"><i class="ri-store-2-line"></i> 供应商分析</div>
-                        <p>您好！我是供应商报表助手<strong>小财</strong>，可以查询并分析供应商销售、成本、毛利、趋势和异常数据，也可以将分析报告发送到邮箱。</p>
+                        <p>您好！我是财务报表助手<strong>小财</strong>。配置访问令牌后，我只能查询和分析该身份在当前租户、法人和账套下有权读取的已发布报表。</p>
                     </div>
                 </div>
             </div>
@@ -822,23 +1042,20 @@
             
             <div class="chat-input-area">
                 <div class="quick-actions">
-                    <button onclick="sendQuickMessage('帮我分析本月各供应商的毛利情况')">
-                        <i class="ri-store-2-line"></i> 毛利分析
+                    <button onclick="sendQuickMessage('列出当前账套已经发布的报表')">
+                        <i class="ri-file-list-3-line"></i> 报表列表
                     </button>
-                    <button onclick="sendQuickMessage('查询本月供应商销售额占比排名')">
-                        <i class="ri-bar-chart-2-line"></i> 销售排名
+                    <button onclick="sendQuickMessage('查询并分析2026-09期间的供应商分析报表')">
+                        <i class="ri-bar-chart-2-line"></i> 期间分析
                     </button>
-                    <button onclick="sendQuickMessage('分析本月毛利异常的供应商')">
+                    <button onclick="sendQuickMessage('分析当前已发布报表中的主要风险和异常')">
                         <i class="ri-alarm-warning-line"></i> 异常预警
-                    </button>
-                    <button onclick="sendQuickMessage('把本月供应商成本毛利分析报告发送到默认邮箱')">
-                        <i class="ri-mail-send-line"></i> 邮件发送
                     </button>
                 </div>
                 <div class="input-container">
                     <textarea 
                         id="messageInput" 
-                        placeholder="请输入供应商报表需求，例如：分析本月供应商毛利并发送到邮箱..."
+                        placeholder="请输入报表需求，例如：分析2026-09期间已发布的供应商报表..."
                         rows="1"
                         onkeydown="handleKeyDown(event)"
                     ></textarea>
@@ -848,8 +1065,30 @@
         </div>
     </div>
 
+    <div class="auth-modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+        <div class="auth-modal">
+            <h2 id="authModalTitle"><i class="ri-shield-keyhole-line"></i> 配置访问令牌</h2>
+            <p>粘贴身份提供方签发的 JWT。令牌只保存在当前浏览器标签页；页面解码只用于展示，签名、成员状态、角色权限和账套范围仍由服务端校验。</p>
+            <label for="accessTokenInput">Bearer JWT</label>
+            <textarea id="accessTokenInput" spellcheck="false" autocomplete="off" placeholder="eyJhbGciOi..." aria-describedby="authHelp authError"></textarea>
+            <div class="auth-help" id="authHelp">
+                必需声明：<code>iss</code>、<code>sub</code>、<code>aud</code>、<code>tenant_id</code>、<code>legal_entity_id</code>、<code>ledger_id</code>、<code>exp</code>。页面不会接受已过期令牌。
+            </div>
+            <div class="auth-error" id="authError" role="alert"></div>
+            <div class="auth-modal-actions">
+                <button type="button" class="btn-danger" onclick="clearAccessToken()">清除令牌</button>
+                <button type="button" class="btn-secondary" onclick="closeAuthModal()">取消</button>
+                <button type="button" class="btn-primary" onclick="saveAccessToken()">保存到当前标签页</button>
+            </div>
+        </div>
+    </div>
+
     <script>
-        const API_BASE = 'http://localhost:7896/api/multi-agent';
+        const API_BASE = '/api/multi-agent';
+        const ACCESS_TOKEN_STORAGE_KEY = 'finance-agent.access-token';
+        const REQUIRED_SCOPE_CLAIMS = ['iss', 'sub', 'aud', 'tenant_id', 'legal_entity_id', 'ledger_id', 'exp'];
+        let accessToken = sessionStorage.getItem(ACCESS_TOKEN_STORAGE_KEY) || '';
+        let tokenClaims = null;
         let conversationId = null;
         let currentAgent = 'vendor';
         let messageCount = 0;
@@ -864,10 +1103,10 @@
         // Agent 信息映射
         const agentInfo = {
             vendor: {
-                name: '供应商分析',
-                icon: 'ri-store-2-line',
+                name: '报表分析',
+                icon: 'ri-file-chart-line',
                 tag: 'router',
-                desc: '供应商报表查询、分析与邮件发送'
+                desc: '当前授权范围内的已发布报表查询与分析'
             }
         };
         
@@ -878,6 +1117,187 @@
             'thinking': { title: '正在思考', desc: '正在生成回答...', icon: 'ri-lightbulb-line' },
             'responding': { title: '正在响应', desc: '正在输出内容...', icon: 'ri-chat-3-line' }
         };
+
+        class ApiRequestError extends Error {
+            constructor(status, message) {
+                super(message);
+                this.name = 'ApiRequestError';
+                this.status = status;
+            }
+        }
+
+        function decodeJwtPayload(token) {
+            const parts = String(token || '').trim().split('.');
+            if (parts.length !== 3) {
+                throw new Error('JWT 格式不正确，应包含三个由点分隔的部分。');
+            }
+            const normalized = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+            const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+            try {
+                const binary = atob(padded);
+                const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+                return JSON.parse(new TextDecoder().decode(bytes));
+            } catch (error) {
+                throw new Error('无法解析 JWT payload。');
+            }
+        }
+
+        function validateToken(token) {
+            const claims = decodeJwtPayload(token);
+            const missing = REQUIRED_SCOPE_CLAIMS.filter(name =>
+                claims[name] === undefined || claims[name] === null || claims[name] === '');
+            if (missing.length) {
+                throw new Error(`JWT 缺少必要声明：${missing.join(', ')}`);
+            }
+            const expiresAt = Number(claims.exp) * 1000;
+            if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+                throw new Error('JWT 已过期，请重新登录或获取新令牌。');
+            }
+            for (const name of ['tenant_id', 'legal_entity_id', 'ledger_id']) {
+                if (!Number.isFinite(Number(claims[name])) || Number(claims[name]) <= 0) {
+                    throw new Error(`JWT 声明 ${name} 必须是正整数。`);
+                }
+            }
+            return claims;
+        }
+
+        function hasUsableToken() {
+            return Boolean(accessToken && tokenClaims && Number(tokenClaims.exp) * 1000 > Date.now());
+        }
+
+        function authorizationHeaders(extraHeaders = {}) {
+            if (!hasUsableToken()) {
+                throw new Error('缺少有效访问令牌。');
+            }
+            return {
+                ...extraHeaders,
+                'Authorization': `Bearer ${accessToken}`
+            };
+        }
+
+        function setScopeText(container, claims) {
+            const values = claims ? [
+                claims.sub,
+                claims.tenant_id,
+                claims.legal_entity_id,
+                claims.ledger_id
+            ] : ['-', '-', '-', '-'];
+            container.querySelectorAll('code').forEach((element, index) => {
+                element.textContent = String(values[index] ?? '-');
+            });
+        }
+
+        function updateAuthUi(serverRejected = false) {
+            const authenticated = hasUsableToken() && !serverRejected;
+            const status = document.getElementById('authStatus');
+            status.classList.toggle('authenticated', authenticated);
+            status.innerHTML = `<span class="auth-dot"></span>${authenticated ? '已配置' : serverRejected ? '服务端拒绝' : '未认证'}`;
+            setScopeText(document.getElementById('authScope'), authenticated ? tokenClaims : null);
+            document.getElementById('headerScope').textContent = authenticated
+                ? `租户 ${tokenClaims.tenant_id} · 账套 ${tokenClaims.ledger_id}`
+                : '尚未认证';
+            document.getElementById('messageInput').disabled = !authenticated;
+            document.getElementById('sendBtn').disabled = !authenticated || isRequestActive;
+            document.querySelectorAll('.quick-actions button').forEach(button => {
+                button.disabled = !authenticated || isRequestActive;
+            });
+        }
+
+        function openAuthModal(message = '') {
+            document.getElementById('accessTokenInput').value = accessToken;
+            document.getElementById('authError').textContent = message;
+            document.getElementById('authModal').classList.add('show');
+            setTimeout(() => document.getElementById('accessTokenInput').focus(), 0);
+        }
+
+        function closeAuthModal() {
+            document.getElementById('authModal').classList.remove('show');
+            document.getElementById('authError').textContent = '';
+        }
+
+        function saveAccessToken() {
+            const candidate = document.getElementById('accessTokenInput').value.trim();
+            try {
+                const claims = validateToken(candidate);
+                if (isRequestActive) {
+                    stopCurrentResponse();
+                }
+                const scopeChanged = !tokenClaims
+                    || String(tokenClaims.iss) !== String(claims.iss)
+                    || String(tokenClaims.tenant_id) !== String(claims.tenant_id)
+                    || String(tokenClaims.legal_entity_id) !== String(claims.legal_entity_id)
+                    || String(tokenClaims.ledger_id) !== String(claims.ledger_id)
+                    || String(tokenClaims.sub) !== String(claims.sub);
+                accessToken = candidate;
+                tokenClaims = claims;
+                sessionStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, accessToken);
+                if (scopeChanged) {
+                    conversationId = null;
+                    clearChatMessagesForScopeChange();
+                }
+                updateAuthUi();
+                closeAuthModal();
+            } catch (error) {
+                document.getElementById('authError').textContent = error.message;
+            }
+        }
+
+        function clearAccessToken() {
+            if (isRequestActive) {
+                stopCurrentResponse();
+            }
+            accessToken = '';
+            tokenClaims = null;
+            conversationId = null;
+            sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+            document.getElementById('accessTokenInput').value = '';
+            document.getElementById('authError').textContent = '';
+            updateAuthUi();
+            closeAuthModal();
+        }
+
+        function ensureAuthenticated() {
+            if (hasUsableToken()) {
+                return true;
+            }
+            accessToken = '';
+            tokenClaims = null;
+            sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+            updateAuthUi();
+            openAuthModal('请先配置有效访问令牌。');
+            return false;
+        }
+
+        async function apiError(response) {
+            let detail = '';
+            try {
+                const payload = await response.json();
+                detail = payload.message || payload.error || '';
+            } catch (ignored) {
+                // Error responses are not required to be JSON.
+            }
+            const defaults = {
+                401: '访问令牌无效、已过期，或服务端尚未配置 JWT 验签。',
+                403: '当前身份不是有效租户成员，或没有该账套/操作权限。',
+                404: '当前租户和账套下找不到该会话，或你没有对象访问权限。'
+            };
+            return new ApiRequestError(response.status, detail || defaults[response.status] || `请求失败（HTTP ${response.status}）`);
+        }
+
+        function clearChatMessagesForScopeChange() {
+            const messagesDiv = document.getElementById('chatMessages');
+            messagesDiv.innerHTML = `
+                <div class="message assistant">
+                    <div class="avatar"><i class="ri-robot-line"></i></div>
+                    <div class="content">
+                        <div class="agent-tag router"><i class="ri-shield-check-line"></i> 授权范围已更新</div>
+                        <p>身份或租户范围已切换。为避免跨租户复用会话，已开始一个新对话。</p>
+                    </div>
+                </div>`;
+            messageCount = 0;
+            document.getElementById('msgCount').textContent = '0';
+            document.getElementById('lastResponseTime').textContent = '-';
+        }
 
         // 更新等待状态显示
         function updateWaitingStatus(status, messageId) {
@@ -945,25 +1365,19 @@
             sendMessage();
         }
 
-        function createConversationId() {
-            if (window.crypto && window.crypto.randomUUID) {
-                return window.crypto.randomUUID();
-            }
-            return 'conv-' + Date.now() + '-' + Math.random().toString(16).slice(2);
-        }
-
         function setRequestActive(active) {
             isRequestActive = active;
             const sendBtn = document.getElementById('sendBtn');
             if (sendBtn) {
                 sendBtn.classList.toggle('stop-mode', active);
                 sendBtn.title = active ? '停止生成' : '发送';
+                sendBtn.disabled = !hasUsableToken();
                 sendBtn.innerHTML = active
                     ? '<i class="ri-stop-circle-fill"></i>'
                     : '<i class="ri-send-plane-fill"></i>';
             }
             document.querySelectorAll('.quick-actions button').forEach(button => {
-                button.disabled = active;
+                button.disabled = active || !hasUsableToken();
             });
         }
 
@@ -974,12 +1388,16 @@
             }
 
             const stopConversationId = conversationId;
-            if (stopConversationId) {
+            if (stopConversationId && hasUsableToken()) {
                 fetch(`${API_BASE}/stop`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: authorizationHeaders({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify({ conversationId: stopConversationId }),
                     keepalive: true
+                }).then(async response => {
+                    if (!response.ok) {
+                        throw await apiError(response);
+                    }
                 }).catch(error => console.warn('Stop stream failed:', error));
             }
 
@@ -1017,13 +1435,15 @@
             if (isRequestActive) {
                 return;
             }
+            if (!ensureAuthenticated()) {
+                return;
+            }
             const input = document.getElementById('messageInput');
             const message = input.value.trim();
             if (!message) return;
 
             addMessage('user', message);
             input.value = '';
-            conversationId = conversationId || createConversationId();
             setRequestActive(true);
 
             currentRequestStartTime = Date.now();
@@ -1084,7 +1504,7 @@
                 // Use fetch with POST (solves URL length limitation)
                 const response = await fetch(`${API_BASE}/stream`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: authorizationHeaders({ 'Content-Type': 'application/json' }),
                     signal: activeAbortController.signal,
                     body: JSON.stringify({
                         message: message,
@@ -1094,7 +1514,7 @@
                 });
 
                 if (!response.ok) {
-                    throw new Error(`HTTP error: ${response.status}`);
+                    throw await apiError(response);
                 }
 
                 // 连接成功，更新状态
@@ -1158,7 +1578,17 @@
                 removeWaitingStatus(messageId);
                 const finalContentDiv = document.getElementById(messageId + '-finalContent');
                 if (finalContentDiv && !streamState.finalContent) {
-                    finalContentDiv.innerHTML = '<p style="color: #ef4444;">连接失败，请检查后端服务是否启动。</p>';
+                    const message = error instanceof ApiRequestError
+                        ? error.message
+                        : '连接失败，请检查后端服务是否启动。';
+                    finalContentDiv.innerHTML = `<p style="color: #ef4444;">${escapeHtml(message)}</p>`;
+                }
+                if (error instanceof ApiRequestError && error.status === 401) {
+                    updateAuthUi(true);
+                    openAuthModal(error.message);
+                } else if (error instanceof ApiRequestError && error.status === 404) {
+                    // The server deliberately hides cross-tenant object existence. Never retry the old id.
+                    conversationId = null;
                 }
             } finally {
                 if (activeStreamState === streamState) {
@@ -1514,6 +1944,9 @@
         
         // 格式化内容
         function formatContent(content) {
+            // The assistant response is untrusted data. Escape raw HTML first, then apply
+            // the small, explicitly supported Markdown subset below.
+            content = escapeHtml(String(content ?? ''));
             content = content.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
             content = content.replace(/`([^`]+)`/g, '<code>$1</code>');
             content = content.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -1566,13 +1999,16 @@
         // 清空对话
         function clearChat() {
             if (confirm('确定要清空所有对话记录吗？')) {
+                if (isRequestActive) {
+                    stopCurrentResponse();
+                }
                 const messagesDiv = document.getElementById('chatMessages');
                 messagesDiv.innerHTML = `
                     <div class="message assistant">
                         <div class="avatar"><i class="ri-robot-line"></i></div>
                         <div class="content">
-                            <div class="agent-tag router"><i class="ri-store-2-line"></i> 供应商分析</div>
-                            <p>对话已清空。请告诉我需要查询、分析或发送的供应商报表。</p>
+                            <div class="agent-tag router"><i class="ri-file-chart-line"></i> 报表分析</div>
+                            <p>本地对话已清空。下一条消息会由服务端在当前租户和账套内创建新会话。</p>
                         </div>
                     </div>
                 `;
@@ -1589,6 +2025,30 @@
             this.style.height = 'auto';
             this.style.height = Math.min(this.scrollHeight, 120) + 'px';
         });
+
+        document.getElementById('authModal').addEventListener('click', event => {
+            if (event.target.id === 'authModal') {
+                closeAuthModal();
+            }
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && document.getElementById('authModal').classList.contains('show')) {
+                closeAuthModal();
+            }
+        });
+
+        try {
+            tokenClaims = accessToken ? validateToken(accessToken) : null;
+        } catch (error) {
+            accessToken = '';
+            tokenClaims = null;
+            sessionStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+        }
+        updateAuthUi();
+        if (!hasUsableToken()) {
+            setTimeout(() => openAuthModal('请配置访问令牌后再查询报表。'), 150);
+        }
     </script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 package com.finance.agent.core.memory;
 
+import com.finance.agent.core.security.TenantContextHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.Message;
@@ -30,7 +31,8 @@ public class PersistentChatMemory implements ChatMemory {
 
     @Override
     public void add(String conversationId, List<Message> messages) {
-        List<Message> existing = memoryCache.computeIfAbsent(conversationId,
+        String cacheKey = scopedKey(conversationId);
+        List<Message> existing = memoryCache.computeIfAbsent(cacheKey,
                 id -> persistentStore.getMessages(conversationId));
 
         existing.addAll(messages);
@@ -38,7 +40,7 @@ public class PersistentChatMemory implements ChatMemory {
         // 限制最大消息数
         if (existing.size() > maxMessages) {
             List<Message> trimmed = existing.subList(existing.size() - maxMessages, existing.size());
-            memoryCache.put(conversationId, trimmed);
+            memoryCache.put(cacheKey, trimmed);
             existing = trimmed;
         }
 
@@ -47,7 +49,8 @@ public class PersistentChatMemory implements ChatMemory {
 
     @Override
     public List<Message> get(String conversationId) {
-        List<Message> messages = memoryCache.computeIfAbsent(conversationId,
+        String cacheKey = scopedKey(conversationId);
+        List<Message> messages = memoryCache.computeIfAbsent(cacheKey,
                 id -> persistentStore.getMessages(conversationId));
 
         if (messages.size() <= maxMessages) {
@@ -58,8 +61,12 @@ public class PersistentChatMemory implements ChatMemory {
 
     @Override
     public void clear(String conversationId) {
-        memoryCache.remove(conversationId);
+        memoryCache.remove(scopedKey(conversationId));
         persistentStore.delete(conversationId);
         log.info("已清除会话记忆: {}", conversationId);
+    }
+
+    private String scopedKey(String conversationId) {
+        return TenantContextHolder.requireContext().scopedKey("conversation", conversationId);
     }
 }

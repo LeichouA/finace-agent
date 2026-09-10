@@ -17,20 +17,28 @@ public class Conversation {
     @TableId(type = IdType.AUTO)
     private Long id;
 
+    /** Security boundary. Never populated from an LLM or an unverified request body. */
+    private Long tenantId;
+
     /**
      * 会话ID
      */
     private String conversationId;
 
-    /**
-     * 用户ID
-     */
-    private String userId;
+    private Long ownerMemberId;
+
+    private Long legalEntityId;
+
+    private Long ledgerId;
 
     /**
      * 会话标题
      */
     private String title;
+
+    private String visibility;
+
+    private String status;
 
     /**
      * 消息数量
@@ -42,9 +50,11 @@ public class Conversation {
      */
     private String lastMessage;
 
-    @TableField(fill = FieldFill.INSERT)
+    private Long version;
+
+    @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
-    @TableField(fill = FieldFill.INSERT_UPDATE)
+    @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
 }

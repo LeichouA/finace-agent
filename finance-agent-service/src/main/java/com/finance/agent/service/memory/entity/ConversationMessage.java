@@ -17,10 +17,18 @@ public class ConversationMessage {
     @TableId(type = IdType.AUTO)
     private Long id;
 
+    private Long tenantId;
+
+    private Long conversationPk;
+
     /**
      * 会话ID
      */
     private String conversationId;
+
+    private Long sequenceNo;
+
+    private String runId;
 
     /**
      * 角色：user-用户, assistant-助手, system-系统
@@ -52,6 +60,8 @@ public class ConversationMessage {
      */
     private String toolResult;
 
-    @TableField(fill = FieldFill.INSERT)
+    private Long createdByMemberId;
+
+    @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 }
